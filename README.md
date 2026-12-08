@@ -6,21 +6,19 @@ named pipe to Discord's local Unix socket. The game supplies its own Discord
 application ID and activity for relay mode. The optional basic activity uses
 the bundled Discord Application ID.
 
-Choose one ZIP for your NotProton build. Both install the same per-game toggle.
-
-| Archive | Compatibility |
-| --- | --- |
-| `notproton-plugin-discord-rpc.zip` | NotProton 1.2.4 or its plugin preview on supported Rosetta tools |
-| `notproton-plugin-discord-rpc-session-helper.zip` | Rosetta and FEX with [NotProton session helper support](https://github.com/NotProtonNot/NotProton/pull/300) |
+Requires **NotProton 1.3.0 or newer** and a supported CrossOver runner.
+The single `notproton-plugin-discord-rpc.zip` includes arm64 and x86_64 code
+for FEX and Rosetta. It uses the released plugin system's dylib injection;
+no NotProton session-helper extension is required.
 
 Games need to implement Discord's local RPC protocol for the bridge to show
 activity.
 
 ## Install
 
-Quit Steam. Extract the matching ZIP **into** `~/Library/Application Support/notproton`
+Quit Steam. Extract the ZIP **into** `~/Library/Application Support/notproton`
 so that the archive's `plugins/` and `integrations/` directories merge into the
-existing ones. For example, to install the Rosetta injection build from the download directory:
+existing ones. For example, to install the plugin from the download directory:
 
 ```sh
 unzip -o notproton-plugin-discord-rpc.zip -d "$HOME/Library/Application Support/notproton"
@@ -29,8 +27,8 @@ unzip -o notproton-plugin-discord-rpc.zip -d "$HOME/Library/Application Support/
 1. Open Discord on macOS and enable activity sharing if you want your activity visible.
 2. Open Steam, then open the game's **Properties → Compatibility**.
 3. Select a compatible NotProton tool and enable **Discord Rich Presence** in the
-   Developer section. The toggle sets `NOTPROTON_DISCORD_BRIDGE=1` for that game.
-4. Launch the game. The bridge runs alongside Wine and shuts down with the session. Games that attempt RPC during a cold start may need to retry
+   Discord section.
+4. Launch the game. The injected dylib starts the relay alongside Wine; the relay stops when its owning Wine process exits. Games that attempt RPC during a cold start may need to retry
    the connection while the helper starts.
 
 To uninstall, quit Steam and remove `plugins/discord-rpc.conf` and
@@ -84,21 +82,27 @@ make test
 make release
 ```
 
-Both archives are written to `dist/`. Set
+The archive is written to `dist/`. Set
 `CX_ROOT` to the runner's CrossOver directory and set `DISCORD_TEST_WINE` and
 `DISCORD_TEST_WINESERVER` to the matching runner executables. Run `make wine-test`
-to exercise the helper with 32-bit and 64-bit clients in a disposable prefix
+to exercise the relay with 32-bit and 64-bit clients in a disposable prefix
 against a mock Discord socket. Run once with each runner to cover both.
 
-## Session helper contract
+## Injection and upgrades
 
-NotProton starts the descriptor's executable as a direct child of the game
-session owner, using the same runner environment as the game, with arguments
-`SESSION_OWNER_PID WINE_LOADER WINE_PREFIX`. The loader must be the original
-runner executable. The loader and prefix paths are absolute and the prefix
-must already exist. Start the helper asynchronously before launching the
-game. On game exit, launch failure, or cancellation, send SIGTERM and reap the
-helper. It also shuts down if its session owner exits unexpectedly.
+The descriptor follows the [NotProton plugin how-to](https://github.com/NotProtonNot/NotProton/wiki/04-Get-Your-macOS-Library-Inside-of-the-Process):
+`inject = 1` loads the universal dylib selected by `requires`. Rosetta uses
+`DYLD_INSERT_LIBRARIES`; FEX uses NotProton's patched ntdll and `npload.so`
+to load its arm64 slice after kernel32 starts. The constructor starts the
+native `host`, which runs the Windows named-pipe relay with the original
+runner loader and prefix. Injection and overlay state is removed from that
+child environment. The named-pipe first-instance guard prevents duplicate
+relays from taking over an existing bridge.
+
+Upgrading from either old ZIP uses the same extraction command and preserves
+both toggle IDs and local configuration files. The old
+`integrations/discord-rpc/session-helper` file is unused and can be deleted.
+NotProton versions before 1.3.0 are no longer supported by this package.
 
 ## Credits
 

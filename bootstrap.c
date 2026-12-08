@@ -52,6 +52,10 @@ static void start_bridge(void)
     for (size_t i = 0; i < count; ++i) {
         const char *entry = environ[i];
         if (!strncmp(entry, "DYLD_", 5) ||
+            !strncmp(entry, "STEAM_DYLD_", 11) ||
+            !strncmp(entry, "NOTPROTON_PLUGIN_", 17) ||
+            !strncmp(entry, "NOTPROTON_OVERLAY_", 18) ||
+            !strncmp(entry, "NOTPROTON_GAME_LOADER=", 22) ||
             !strncmp(entry, "DISCORD_RPC_PLUGIN=", sizeof("DISCORD_RPC_PLUGIN=") - 1) ||
             !strncmp(entry, "NOTPROTON_FEATURE_DYLIBS=", 25) ||
             !strncmp(entry, "WINELOADER=", 11) ||

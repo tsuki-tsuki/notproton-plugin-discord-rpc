@@ -23,7 +23,7 @@ jobs:
       - name: Build and test
         run: make test
 
-      - name: Package both plugin variants
+      - name: Package universal injection plugin
         run: make release
 
       - name: Publish GitHub release
@@ -31,5 +31,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
-            dist/notproton-plugin-discord-rpc.zip \
-            dist/notproton-plugin-discord-rpc-session-helper.zip
+            dist/notproton-plugin-discord-rpc.zip
