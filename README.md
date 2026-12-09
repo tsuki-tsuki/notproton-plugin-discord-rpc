@@ -108,3 +108,15 @@ NotProton versions before 1.3.0 are no longer supported by this package.
 
 The bridge and transport tests are adapted from [NotProton PR #273](https://github.com/NotProtonNot/NotProton/pull/273),
 which rebased the original bridge from PR #119. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+
+## Releases
+
+The current version is **0.1.2**, recorded in `VERSION`. Push a matching stable
+`vMAJOR.MINOR.PATCH` tag (for example, `v0.1.2`) to run the release workflow.
+It checks the tag against `VERSION`, runs `make test release`, and publishes the
+ZIP with direct commit changes plus GitHub's generated pull request notes.
+For a local notes preview, run:
+
+```sh
+python3 scripts/release-notes.py v0.1.2 --repo tsuki-tsuki/notproton-plugin-discord-rpc --ref HEAD --output build/release-notes.md
+```

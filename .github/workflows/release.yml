@@ -1,34 +1,54 @@
-name: Release Discord RPC plugin
+name: Release plugin
 
 on:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: macos-15
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Install MinGW-w64
-        run: brew install mingw-w64
+      - name: Validate release version
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          [[ "$GITHUB_REF_NAME" == "v$(cat VERSION)" ]] || exit 1
 
-      - name: Build and test
-        run: make test
+      - name: Install test dependencies
+        run: |
+          if ! arch -x86_64 /usr/bin/true; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+          brew install mingw-w64
 
-      - name: Package universal injection plugin
-        run: make release
+      - name: Test and package
+        run: |
+          python3 tests/release_notes.py
+          make test release
+
+      - name: Generate release notes
+        run: python3 scripts/release-notes.py "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --output build/release-notes.md
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          test -s dist/notproton-plugin-discord-rpc.zip
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --notes-file build/release-notes.md --title "$GITHUB_REF_NAME" \
             dist/notproton-plugin-discord-rpc.zip
