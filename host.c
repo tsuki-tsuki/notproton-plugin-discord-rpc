@@ -2,6 +2,7 @@
 #include "protocol.h"
 #include "activity.h"
 #include <arpa/inet.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -222,7 +223,20 @@ int main(int argc, char **argv)
     unsetenv("NOTPROTON_GAME_LOADER");
     char *arguments[] = {argv[2], argv[3], NULL};
     pid_t child;
-    int error = posix_spawn(&child, argv[2], NULL, NULL, arguments, environ);
+    posix_spawnattr_t attributes;
+    int error = posix_spawnattr_init(&attributes);
+    if (!error) {
+#ifdef __arm64__
+        // CrossArch requires 4K pages; match NotProton's Wine launcher.
+        // Resolve dynamically so older macOS versions keep their existing behavior.
+        typedef int (*set_4k_fn)(posix_spawnattr_t *);
+        set_4k_fn set_4k = (set_4k_fn)dlsym(RTLD_DEFAULT, "posix_spawnattr_set_4k_page_size_np");
+        const char *emulator = getenv("CX_X86_EMULATOR");
+        if (set_4k && emulator && !strcmp(emulator, "crossarch")) error = set_4k(&attributes);
+#endif
+        if (!error) error = posix_spawn(&child, argv[2], NULL, &attributes, arguments, environ);
+        posix_spawnattr_destroy(&attributes);
+    }
     unsetenv("NOTPROTON_DISCORD_PORT");
     unsetenv("NOTPROTON_DISCORD_TOKEN");
     if (error) { fprintf(stderr, "NotProton Discord: %s\n", strerror(error)); close(listener); return 1; }
