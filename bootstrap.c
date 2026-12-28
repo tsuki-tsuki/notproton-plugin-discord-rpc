@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <limits.h>
 #include <mach-o/dyld.h>
+#include <mach/machine.h>
 #include <spawn.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -66,7 +67,18 @@ static void start_bridge(void)
     snprintf(parent, sizeof(parent), "%ld", (long)getpid());
     char *argv[] = {host, parent, loader, helper, NULL};
     pid_t child;
-    int error = posix_spawn(&child, host, NULL, NULL, argv, env);
+    posix_spawnattr_t attributes;
+    int error = posix_spawnattr_init(&attributes);
+    if (!error) {
+        // Do not inherit Steam's preference for the relay's x86_64 slice.
+        // The ARM64 relay must apply CrossArch's 4K-page spawn setting.
+#ifdef __arm64__
+        cpu_type_t architecture = CPU_TYPE_ARM64;
+        error = posix_spawnattr_setbinpref_np(&attributes, 1, &architecture, NULL);
+#endif
+        if (!error) error = posix_spawn(&child, host, NULL, &attributes, argv, env);
+        posix_spawnattr_destroy(&attributes);
+    }
     free(env);
     if (!error) unsetenv("DISCORD_RPC_PLUGIN");
     else fprintf(stderr, "NotProton Discord: could not start bridge: %s\n", strerror(error));
