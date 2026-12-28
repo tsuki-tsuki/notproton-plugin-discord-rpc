@@ -111,12 +111,12 @@ which rebased the original bridge from PR #119. See [NOTICE](NOTICE) and [LICENS
 
 ## Releases
 
-The current version is **0.1.2**, recorded in `VERSION`. Push a matching stable
-`vMAJOR.MINOR.PATCH` tag (for example, `v0.1.2`) to run the release workflow.
+The current version is **0.1.3**, recorded in `VERSION`. Push a matching stable
+`vMAJOR.MINOR.PATCH` tag (for example, `v0.1.3`) to run the release workflow.
 It checks the tag against `VERSION`, runs `make test release`, and publishes the
 ZIP with direct commit changes plus GitHub's generated pull request notes.
 For a local notes preview, run:
 
 ```sh
-python3 scripts/release-notes.py v0.1.2 --repo tsuki-tsuki/notproton-plugin-discord-rpc --ref HEAD --output build/release-notes.md
+python3 scripts/release-notes.py v0.1.3 --repo tsuki-tsuki/notproton-plugin-discord-rpc --ref HEAD --output build/release-notes.md
 ```
